@@ -79,13 +79,50 @@ export type PageRecipe = {
   notes: string;
 };
 
-/** Zoekt het eerste schema.org/Recipe in de JSON-LD-blokken van een pagina. Geeft null als er geen bruikbaar recept in zit. */
-export function parseJsonLdRecipe(html: string): PageRecipe | null {
+function findJsonLdRecipe(html: string): Record<string, unknown> | undefined {
   const found: Record<string, unknown>[] = [];
   for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { collectRecipes(JSON.parse(m[1].trim()), found); } catch { /* kapotte JSON-LD overslaan */ }
   }
-  const r = found.find((x) => Array.isArray(x.recipeIngredient) && x.recipeIngredient.length);
+  return found.find((x) => Array.isArray(x.recipeIngredient) && x.recipeIngredient.length);
+}
+
+/** schema.org `image` kan een link, een lijst of een ImageObject zijn. */
+function imageUrls(v: unknown): string[] {
+  if (typeof v === "string") return [v];
+  if (Array.isArray(v)) return v.flatMap(imageUrls);
+  if (!v || typeof v !== "object") return [];
+  const o = v as Record<string, unknown>;
+  return imageUrls(o.url ?? o.contentUrl);
+}
+
+/** Mogelijke foto's van het gerecht, beste eerst: die van het recept zelf, daarna de deelafbeelding van de pagina. */
+export function findImageUrls(html: string, baseUrl: string): string[] {
+  const candidates = imageUrls(findJsonLdRecipe(html)?.image);
+  const meta: Record<string, string> = {};
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attr = (name: string) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"))?.slice(1).find(Boolean);
+    const key = (attr("property") ?? attr("name"))?.toLowerCase();
+    const content = attr("content");
+    if (key && content) meta[key] ??= content;
+  }
+  candidates.push(meta["og:image"] ?? "", meta["twitter:image"] ?? "");
+
+  const out = new Set<string>();
+  for (const c of candidates) {
+    const raw = decodeEntities(c).trim();
+    if (!raw) continue;
+    try {
+      const u = new URL(raw, baseUrl);
+      if (u.protocol === "http:" || u.protocol === "https:") out.add(u.toString());
+    } catch { /* ongeldige link overslaan */ }
+  }
+  return [...out];
+}
+
+/** Zoekt het eerste schema.org/Recipe in de JSON-LD-blokken van een pagina. Geeft null als er geen bruikbaar recept in zit. */
+export function parseJsonLdRecipe(html: string): PageRecipe | null {
+  const r = findJsonLdRecipe(html);
   if (!r) return null;
 
   const ingredients = (r.recipeIngredient as unknown[]).map(clean).filter(Boolean);

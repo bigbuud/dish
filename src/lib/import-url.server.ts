@@ -7,16 +7,20 @@ import net from "node:net";
 import zlib from "node:zlib";
 import { generateJson, RECIPE_SCHEMA, toScanResult } from "./scan.server";
 import { mutateRecipes } from "./store.server";
-import { htmlToText, parseJsonLdRecipe, type PageRecipe } from "./recipe-url";
+import { findImageUrls, htmlToText, parseJsonLdRecipe, type PageRecipe } from "./recipe-url";
 import { normalizeTitle } from "./import.server";
 import type { Recipe } from "./recipes";
 
 export type UrlImportOutcome =
-  | { ok: true; id: string; title: string; duplicate: boolean }
+  /** `photo` is de onbewerkte foto van de website; de browser verkleint ze en bewaart ze bij het recept. */
+  | { ok: true; id: string; title: string; duplicate: boolean; photo?: string }
   | { ok: false; reason: "no-recipe" | "unreachable" | "limit" | "busy" | "error"; message: string };
 
 const MAX_BYTES = 2_500_000;
 const MAX_REDIRECTS = 5;
+// Als data-URL moet de foto binnen de grens van `image` in recipeInputSchema blijven.
+const MAX_IMAGE_BYTES = 5_000_000;
+const HTML_ACCEPT = "text/html,application/xhtml+xml";
 
 /** Binnenlands, loopback, link-local, Tailscale (CGNAT) en andere adressen waar Dish nooit naartoe mag fetchen (SSRF). */
 export function isBlockedAddress(ip: string): boolean {
@@ -42,7 +46,7 @@ const safeLookup = ((host: string, opts: { all?: boolean }, cb: (err: Error | nu
   });
 }) as unknown as net.LookupFunction;
 
-function get(url: URL): Promise<{ status: number; location?: string; type: string; body: Buffer }> {
+function get(url: URL, accept: string, maxBytes: number): Promise<{ status: number; location?: string; type: string; body: Buffer }> {
   return new Promise((resolve, reject) => {
     const lib = url.protocol === "https:" ? https : http;
     const req = lib.request(url, {
@@ -51,7 +55,7 @@ function get(url: URL): Promise<{ status: number; location?: string; type: strin
       timeout: 15_000,
       headers: {
         "user-agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Mobile Safari/537.36",
-        accept: "text/html,application/xhtml+xml",
+        accept,
         "accept-language": "nl-BE,nl;q=0.9,en;q=0.6",
         "accept-encoding": "gzip, deflate, br",
       },
@@ -66,7 +70,7 @@ function get(url: URL): Promise<{ status: number; location?: string; type: strin
       let size = 0;
       stream.on("data", (c: Buffer) => {
         size += c.length;
-        if (size > MAX_BYTES) { req.destroy(new Error("Pagina is te groot")); return; }
+        if (size > maxBytes) { req.destroy(new Error("Bestand is te groot")); return; }
         chunks.push(c);
       });
       stream.on("end", () => resolve({
@@ -83,23 +87,52 @@ function get(url: URL): Promise<{ status: number; location?: string; type: strin
   });
 }
 
-/** Haalt een pagina op en volgt redirects, waarbij elke stap opnieuw gecontroleerd wordt. */
-export async function fetchPage(input: string): Promise<{ finalUrl: string; html: string }> {
+/** Volgt redirects, waarbij elke stap opnieuw gecontroleerd wordt. */
+async function fetchFollow(input: string, accept: string, maxBytes: number) {
   let url = new URL(input);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Alleen http- en https-links worden ondersteund");
     const host = url.hostname.replace(/^\[|\]$/g, "");
     if (net.isIP(host) && isBlockedAddress(host)) throw new Error("Dit adres is niet toegestaan");
-    const res = await get(url);
+    const res = await get(url, accept, maxBytes);
     if (res.status >= 300 && res.status < 400 && res.location) { url = new URL(res.location, url); continue; }
     if (res.status < 200 || res.status >= 300) throw new Error(`De website antwoordde met fout ${res.status}`);
-    if (!/html|xml|text\/plain/i.test(res.type)) throw new Error("Dit is geen webpagina");
-    const charset = res.type.match(/charset=([\w-]+)/i)?.[1] ?? "utf-8";
-    let html: string;
-    try { html = new TextDecoder(charset).decode(res.body); } catch { html = new TextDecoder("utf-8").decode(res.body); }
-    return { finalUrl: url.toString(), html };
+    return { finalUrl: url.toString(), type: res.type, body: res.body };
   }
   throw new Error("Te veel doorverwijzingen");
+}
+
+export async function fetchPage(input: string): Promise<{ finalUrl: string; html: string }> {
+  const res = await fetchFollow(input, HTML_ACCEPT, MAX_BYTES);
+  if (!/html|xml|text\/plain/i.test(res.type)) throw new Error("Dit is geen webpagina");
+  const charset = res.type.match(/charset=([\w-]+)/i)?.[1] ?? "utf-8";
+  let html: string;
+  try { html = new TextDecoder(charset).decode(res.body); } catch { html = new TextDecoder("utf-8").decode(res.body); }
+  return { finalUrl: res.finalUrl, html };
+}
+
+/** Herkent het formaat aan de eerste bytes; niet elke server geeft een juist content-type mee. */
+export function imageMime(b: Buffer): string | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.subarray(0, 4).toString("latin1") === "\x89PNG") return "image/png";
+  if (b.subarray(0, 4).toString("latin1") === "GIF8") return "image/gif";
+  if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  if (b.subarray(4, 12).toString("latin1") === "ftypavif") return "image/avif";
+  return null;
+}
+
+/** De eerste bruikbare foto als data-URL. Lukt er geen, dan gaat het importeren gewoon door zonder foto. */
+async function fetchPhoto(urls: string[]): Promise<string | undefined> {
+  for (const url of urls.slice(0, 3)) {
+    try {
+      const { body } = await fetchFollow(url, "image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8", MAX_IMAGE_BYTES);
+      const mime = imageMime(body);
+      if (mime) return `data:${mime};base64,${body.toString("base64")}`;
+    } catch (e) {
+      console.error("Foto ophalen mislukt", url, e);
+    }
+  }
+  return undefined;
 }
 
 const URL_PROMPT = `Hieronder staat een recept van een website (als gegevens of als platte paginatekst). Zet het om naar het gevraagde JSON-formaat.
@@ -153,9 +186,14 @@ export async function importFromUrl(rawUrl: string): Promise<UrlImportOutcome> {
 
   const r = recipe;
   const source = `Bron: ${page.finalUrl}`;
+  const photo = await fetchPhoto(findImageUrls(page.html, page.finalUrl));
   return mutateRecipes((all) => {
     const existing = all.find((x) => normalizeTitle(x.title) === normalizeTitle(r.title));
-    if (existing) return { ok: true as const, id: existing.id, title: existing.title, duplicate: true };
+    if (existing) {
+      // Eerder zonder foto van dezelfde link bewaard: de foto alsnog aanvullen.
+      const fill = !existing.image && existing.notes.includes(source);
+      return { ok: true as const, id: existing.id, title: existing.title, duplicate: true, photo: fill ? photo : undefined };
+    }
     const now = new Date().toISOString();
     const created: Recipe = {
       id: crypto.randomUUID(),
@@ -175,6 +213,6 @@ export async function importFromUrl(rawUrl: string): Promise<UrlImportOutcome> {
       updatedAt: now,
     };
     all.push(created);
-    return { ok: true as const, id: created.id, title: created.title, duplicate: false };
+    return { ok: true as const, id: created.id, title: created.title, duplicate: false, photo };
   });
 }
