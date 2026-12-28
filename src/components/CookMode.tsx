@@ -2,14 +2,21 @@ import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, Timer, X } from "lucide-react";
 import type { Recipe } from "@/lib/recipes";
 
-const TIMER_MINUTES = [5, 10, 15, 30];
+const TIMER_RADIUS = 38;
+const TIMER_CIRCUMFERENCE = 2 * Math.PI * TIMER_RADIUS;
 
 function formatTime(seconds: number) {
-  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  const time = `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  return hours > 0 ? `${String(hours).padStart(2, "0")}:${time}` : time;
 }
 
 function CookTimer() {
   const [open, setOpen] = useState(false);
+  const [hours, setHours] = useState("0");
+  const [minutes, setMinutes] = useState("5");
   const [duration, setDuration] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const [running, setRunning] = useState(false);
@@ -30,12 +37,28 @@ function CookTimer() {
     return () => window.clearInterval(interval);
   }, [running]);
 
-  function start(minutes: number) {
-    const seconds = minutes * 60;
+  const parsedHours = Math.min(99, Math.max(0, Math.floor(Number(hours) || 0)));
+  const parsedMinutes = Math.min(59, Math.max(0, Math.floor(Number(minutes) || 0)));
+  const customSeconds = parsedHours * 3600 + parsedMinutes * 60;
+  const finished = duration > 0 && remaining === 0;
+  const progress = duration > 0 ? Math.min(1, remaining / duration) : customSeconds > 0 ? 1 : 0;
+  const displaySeconds = duration > 0 ? remaining : customSeconds;
+  const centerLabel = finished ? "Klaar!" : displaySeconds > 0 ? formatTime(displaySeconds) : "Timer";
+  const status = duration === 0 ? "Zet je timer" : finished ? "Timer afgelopen" : running ? "Timer loopt" : "Gepauzeerd";
+  const toggleLabel = running ? "Pauze" : finished ? "Opnieuw" : remaining === duration ? "Start" : "Hervat";
+
+  function start(seconds: number) {
+    if (seconds <= 0) return;
     setDuration(seconds);
     setRemaining(seconds);
     end.current = Date.now() + seconds * 1000;
     setRunning(true);
+  }
+
+  function startCustom() {
+    setHours(String(parsedHours));
+    setMinutes(String(parsedMinutes));
+    start(customSeconds);
   }
 
   function toggle() {
@@ -59,7 +82,12 @@ function CookTimer() {
     setRemaining(duration);
   }
 
-  const finished = duration > 0 && remaining === 0;
+  function clear() {
+    end.current = null;
+    setRunning(false);
+    setDuration(0);
+    setRemaining(0);
+  }
 
   return (
     <div className="relative">
@@ -70,24 +98,45 @@ function CookTimer() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
-          <div className="card absolute right-0 top-full z-50 mt-2 w-48 p-3">
-            {duration > 0 ? (
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="font-display text-2xl font-bold tabular-nums">{finished ? "Klaar!" : formatTime(remaining)}</span>
-                <button type="button" className="btn-ghost h-8 w-8 p-0" aria-label="Timer resetten" onClick={reset}><RotateCcw className="h-4 w-4" /></button>
+          <div className="card absolute right-0 top-full z-50 mt-2 w-64 p-4">
+            <div className="flex items-center gap-3">
+              <div className="relative h-24 w-24 shrink-0">
+                <svg viewBox="0 0 100 100" className="h-24 w-24 -rotate-90" aria-hidden="true">
+                  <circle cx="50" cy="50" r="46" fill="none" stroke="var(--border)" strokeWidth="1" strokeDasharray="1 4" />
+                  <circle cx="50" cy="50" r={TIMER_RADIUS} fill="none" stroke="var(--muted)" strokeWidth="7" />
+                  <circle cx="50" cy="50" r={TIMER_RADIUS} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray={TIMER_CIRCUMFERENCE} strokeDashoffset={TIMER_CIRCUMFERENCE * (1 - progress)} />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <Timer className="mb-1 h-4 w-4 text-primary" />
+                  <span className={`font-display font-bold leading-none tabular-nums ${finished ? "text-base" : "text-lg"}`}>{centerLabel}</span>
+                </div>
               </div>
-            ) : (
-              <p className="mb-2 font-display text-xl font-bold">Timer starten</p>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              {TIMER_MINUTES.map((minutes) => (
-                <button key={minutes} type="button" className="btn-outline px-2 py-1 text-base" onClick={() => start(minutes)}>{minutes} min</button>
-              ))}
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-xl font-bold leading-tight">{status}</p>
+                {duration === 0 ? (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <label className="text-sm text-muted-foreground">Uren
+                      <input type="number" min="0" max="99" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} className="field mt-1 px-2 py-1 text-center text-lg" />
+                    </label>
+                    <label className="text-sm text-muted-foreground">Minuten
+                      <input type="number" min="0" max="59" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} className="field mt-1 px-2 py-1 text-center text-lg" />
+                    </label>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">{formatTime(duration)} ingesteld</p>
+                )}
+              </div>
             </div>
-            {duration > 0 && (
-              <button type="button" className="btn-ghost mt-2 w-full px-2 py-1 text-base" onClick={toggle}>
-                {running ? "Pauze" : finished ? "Opnieuw" : remaining === duration ? "Start" : "Hervat"}
-              </button>
+            {duration === 0 ? (
+              <button type="button" className="btn-primary mt-4 w-full" disabled={customSeconds === 0} onClick={startCustom}><Timer className="h-4 w-4" />Start timer</button>
+            ) : (
+              <>
+                <div className="mt-4 flex gap-2">
+                  <button type="button" className="btn-primary flex-1" onClick={toggle}>{toggleLabel}</button>
+                  <button type="button" className="btn-outline px-3" aria-label="Timer resetten" onClick={reset}><RotateCcw className="h-4 w-4" /></button>
+                </div>
+                <button type="button" className="btn-ghost mt-2 w-full px-2 py-1 text-base" onClick={clear}>Andere tijd instellen</button>
+              </>
             )}
           </div>
         </>
