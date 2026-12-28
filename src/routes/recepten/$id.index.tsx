@@ -86,12 +86,12 @@ function Detail() {
     <main className="page mx-auto max-w-5xl pb-20 pt-6">
       <Link to="/" className="btn-ghost -ml-3 mb-4 print:hidden"><ArrowLeft className="h-4 w-4" /> Alle recepten</Link>
       <div className="grid gap-8 md:grid-cols-[1.1fr_1fr]">
-        <div>
+        <div className="min-w-0">
           <span className="wobbly-sm inline-block border-2 border-foreground bg-accent px-3 font-display text-xl font-bold">{categoryLabel(r.category)}</span>
           {r.glutenFree && <span className="wobbly-sm ml-2 inline-flex items-center gap-1 border-2 border-foreground bg-card px-3 font-display text-xl font-bold"><WheatOff className="h-4 w-4" /> Glutenvrij</span>}
           {r.needsReview && (
             <div className="card mt-3 flex flex-wrap items-center gap-3 bg-accent/60 px-4 py-3 print:hidden">
-              <span className="flex-1">Dit recept is automatisch ingelezen. Lees het even na, vooral de hoeveelheden.</span>
+              <span className="basis-full sm:flex-1 sm:basis-0">Dit recept is automatisch ingelezen. Lees het even na, vooral de hoeveelheden.</span>
               <button className="btn-primary px-4 py-1" onClick={() => metaMut.mutate({ needsReview: false })}>Gecontroleerd</button>
             </div>
           )}
@@ -123,7 +123,7 @@ function Detail() {
       </div>
 
       <div className="mt-12 grid gap-10 md:grid-cols-[1fr_1.6fr]">
-        <section className="card ruled h-fit p-5">
+        <section className="card ruled h-fit min-w-0 p-5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="leading-none">Ingrediënten</h2>
             <div className="wobbly-sm flex items-center gap-1 border-2 border-foreground bg-card p-0.5 print:hidden">
@@ -136,13 +136,13 @@ function Detail() {
             {scaled.map((i, n) => <li key={n} className="leading-[var(--line)]">{i}</li>)}
           </ul>
         </section>
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-4"><span className="scribble">Bereiding</span></h2>
           <ol className="space-y-5">
             {r.steps.map((s, n) => (
               <li key={n} className="flex gap-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-secondary font-display text-2xl font-bold leading-none">{n + 1}</span>
-                <p className="pt-1 text-xl leading-relaxed">{s}</p>
+                <p className="min-w-0 pt-1 text-xl leading-relaxed">{s}</p>
               </li>
             ))}
           </ol>

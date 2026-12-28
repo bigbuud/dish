@@ -56,18 +56,18 @@ export function CookMode({ recipe, ingredients, onClose }: { recipe: Recipe; ing
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)]">
       <header className="flex items-center justify-between border-b-2 border-foreground px-5 py-3">
-        <div>
+        <div className="min-w-0">
           <p className="font-display text-xl font-bold text-destructive">Kookmodus {awake && "· scherm blijft aan"}</p>
-          <h2 className="text-3xl">{recipe.title}</h2>
+          <h2 className="line-clamp-2 text-3xl">{recipe.title}</h2>
         </div>
-        <button className="btn-ghost h-10 w-10 p-0" onClick={onClose} aria-label="Sluiten"><X className="h-5 w-5" /></button>
+        <button className="btn-ghost h-11 w-11 shrink-0 p-0" onClick={onClose} aria-label="Sluiten"><X className="h-5 w-5" /></button>
       </header>
-      <main className="flex flex-1 touch-pan-y items-center justify-center overflow-auto p-6" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        <div className="max-w-3xl">
+      <main className="flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto p-5" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <div className="m-auto w-full max-w-3xl">
           {step === 0 ? (
             <>
               <h2 className="mb-4"><span className="scribble">Klaarzetten</span></h2>
-              <ul className="grid gap-x-8 gap-y-2 text-xl sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-x-8 gap-y-2 text-xl sm:grid-cols-2">
                 {ingredients.map((i, n) => <li key={n} className="border-b border-border py-1">{i}</li>)}
               </ul>
             </>
