@@ -139,10 +139,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <header className="print:hidden sticky top-0 z-40 border-b-2 border-foreground bg-background pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between py-2 pl-[calc(var(--margin-x)+0.9rem)] pr-4 sm:pr-5">
+      <header className="print:hidden sticky top-0 z-40 border-b-2 border-foreground/10 bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between py-3 pl-[calc(var(--margin-x)+0.9rem)] pr-4 sm:pr-5">
           <Link to="/" className="flex items-center gap-3 font-display text-4xl font-bold leading-none text-foreground">
-            <Logo className="h-9 w-11" />
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-foreground/10 bg-accent text-foreground shadow-sm">
+              <Logo className="h-8 w-10" />
+            </span>
             <span className="scribble">Dish</span>
           </Link>
           {authed && (
