@@ -6,6 +6,8 @@ import { CircleAlert, Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { importRecipeFromUrl } from "@/lib/import.functions";
 import { extractSharedUrl } from "@/lib/recipe-url";
+import { addRecipePhoto } from "@/lib/recipes.functions";
+import { compressImage } from "@/lib/image";
 
 type Search = { url?: string; text?: string; title?: string };
 const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 3000) : undefined);
@@ -22,6 +24,7 @@ function Delen() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const send = useServerFn(importRecipeFromUrl);
+  const addPhoto = useServerFn(addRecipePhoto);
   const [state, setState] = useState<"idle" | "bezig" | "fout">("idle");
   const [error, setError] = useState("");
   const [manual, setManual] = useState("");
@@ -37,10 +40,21 @@ function Delen() {
       res = { ok: false as const, message: (e as Error).message || "Verbinding mislukt" };
     }
     if (!res.ok) { setState("fout"); setError(res.message); return; }
-    void qc.invalidateQueries({ queryKey: ["recipes"] });
+    if (res.photo) {
+      try {
+        const [head, base64] = res.photo.split(",");
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const image = await compressImage(new Blob([bytes], { type: head.slice(5, head.indexOf(";")) }));
+        await addPhoto({ data: { id: res.id, image } });
+      } catch {
+        toast.error("Het recept is bewaard, maar de foto niet");
+      }
+    }
+    // Ook het detail opnieuw laden, zodat de foto meteen zichtbaar is.
+    await qc.invalidateQueries({ queryKey: ["recipes"] });
     toast.success(res.duplicate ? `“${res.title}” had je al in je schrift` : `“${res.title}” staat in je schrift, met het label “Te controleren”`);
     void navigate({ to: "/recepten/$id", params: { id: res.id }, replace: true });
-  }, [send, qc, navigate]);
+  }, [send, addPhoto, qc, navigate]);
 
   const shared = extractSharedUrl(search);
   useEffect(() => {

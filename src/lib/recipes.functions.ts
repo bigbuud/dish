@@ -55,6 +55,22 @@ export const updateRecipeMeta = createServerFn({ method: "POST" })
     });
   });
 
+/** Zet de foto van een geïmporteerd recept, zonder een bestaande foto te overschrijven. */
+export const addRecipePhoto = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator(z.object({ id: z.string(), image: z.string().startsWith("data:image/jpeg;base64,").max(8_000_000) }))
+  .handler(async ({ data }) => {
+    const { mutateRecipes } = await store();
+    await mutateRecipes((all) => {
+      const r = all.find((x) => x.id === data.id);
+      if (r && !r.image) {
+        r.image = data.image;
+        r.updatedAt = new Date().toISOString();
+      }
+    });
+    return { ok: true };
+  });
+
 export const deleteRecipe = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator(z.object({ id: z.string() }))

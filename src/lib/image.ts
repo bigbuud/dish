@@ -1,4 +1,4 @@
-function loadImage(file: File): Promise<HTMLImageElement> {
+function loadImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -9,13 +9,16 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 }
 
 /** Resize a photo to a compact JPEG data URL for storage. */
-export async function compressImage(file: File, max = 1400): Promise<string> {
+export async function compressImage(file: Blob, max = 1400): Promise<string> {
   const img = await loadImage(file);
   const scale = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#fff"; // JPEG kent geen transparantie: anders wordt een doorzichtige PNG zwart
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.8);
 }
 

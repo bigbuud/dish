@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extractSharedUrl, htmlToText, isoMinutes, parseJsonLdRecipe } from "@/lib/recipe-url";
-import { isBlockedAddress } from "@/lib/import-url.server";
+import { extractSharedUrl, findImageUrls, htmlToText, isoMinutes, parseJsonLdRecipe } from "@/lib/recipe-url";
+import { imageMime, isBlockedAddress } from "@/lib/import-url.server";
 
 describe("gedeelde link", () => {
   it("neemt de url over", () => expect(extractSharedUrl({ url: "https://a.be/r" })).toBe("https://a.be/r"));
@@ -34,6 +34,24 @@ describe("schema.org-recept", () => {
   it("geeft null zonder recept", () => expect(parseJsonLdRecipe(page({ "@type": "Article" }))).toBeNull());
   it("negeert kapotte JSON-LD", () => expect(parseJsonLdRecipe(`<script type="application/ld+json">{oeps</script>`)).toBeNull());
   it("zet ISO-duren om", () => { expect(isoMinutes("PT45M")).toBe(45); expect(isoMinutes("")).toBeNull(); });
+});
+
+describe("foto van het gerecht", () => {
+  const ld = (image: unknown) => `<script type="application/ld+json">${JSON.stringify({ "@type": "Recipe", recipeIngredient: ["1 ui"], image })}</script>`;
+  const base = "https://a.be/recepten/soep";
+
+  it("leest een link, lijst of ImageObject", () => {
+    expect(findImageUrls(ld("/soep.jpg"), base)).toEqual(["https://a.be/soep.jpg"]);
+    expect(findImageUrls(ld([{ "@type": "ImageObject", url: "https://cdn.be/1.jpg" }, "https://cdn.be/2.jpg"]), base))
+      .toEqual(["https://cdn.be/1.jpg", "https://cdn.be/2.jpg"]);
+  });
+  it("valt terug op og:image", () =>
+    expect(findImageUrls(`<meta content="https://a.be/og.jpg?w=1&amp;h=2" property="og:image">`, base)).toEqual(["https://a.be/og.jpg?w=1&h=2"]));
+  it("slaat andere protocollen over", () => expect(findImageUrls(ld("data:image/png;base64,AAAA"), base)).toEqual([]));
+  it("herkent alleen echte afbeeldingen", () => {
+    expect(imageMime(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe("image/jpeg");
+    expect(imageMime(Buffer.from("<svg></svg>"))).toBeNull();
+  });
 });
 
 describe("paginatekst", () => {
