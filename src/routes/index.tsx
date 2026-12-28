@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowRight, BookOpen, ClipboardCheck, Clock, Heart, Plus, Search, Users, WheatOff } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardCheck, Clock, Heart, Search, Users, WheatOff } from "lucide-react";
 import { CATEGORIES, categoryLabel } from "@/lib/recipes";
 import { recipesQuery } from "@/lib/recipes.functions";
 import { Stars } from "@/components/Stars";
@@ -46,18 +46,15 @@ function Index() {
 
   return (
     <main className="page mx-auto max-w-6xl pb-20 pt-8 sm:pt-10">
-      <section className="relative overflow-hidden rounded-[2rem] border-2 border-foreground/10 bg-primary px-6 py-8 text-primary-foreground shadow-card sm:px-10 sm:py-10">
+      <section className="relative overflow-hidden rounded-[2rem] bg-primary px-6 py-8 text-primary-foreground shadow-card sm:px-10 sm:py-10">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-accent/20" aria-hidden="true" />
         <div className="absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-secondary/20" aria-hidden="true" />
         <BookOpen className="absolute -bottom-8 right-6 hidden h-52 w-52 rotate-12 text-primary-foreground/10 sm:block" aria-hidden="true" />
         <div className="relative max-w-2xl">
           <p className="font-display text-xl font-bold uppercase tracking-[0.16em] text-accent">Jouw receptenboek</p>
-          <h1 className="mt-3 text-5xl leading-[0.95] sm:text-6xl">Wat koken we <span className="text-accent">vandaag?</span></h1>
+          <h1 className="mt-3 text-5xl leading-[0.95] sm:text-6xl">Wat <span className="text-accent">koken</span> we?</h1>
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-primary-foreground/75">Bewaar je favoriete gerechten, ontdek nieuwe recepturen en kook met een overzichtelijk schrift.</p>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link to="/recepten/nieuw" className="btn border-foreground bg-accent text-accent-foreground hover:bg-accent/90">
-              <Plus className="h-5 w-5" /> Nieuw recept
-            </Link>
+          <div className="mt-6">
             <span className="flex items-center gap-2 text-primary-foreground/75">
               <BookOpen className="h-5 w-5" /> {recipes.length} {recipes.length === 1 ? "recept" : "recepten"} in je schrift
             </span>
