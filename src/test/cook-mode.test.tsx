@@ -32,18 +32,20 @@ describe("CookMode timer", () => {
     render(<CookMode recipe={recipe} ingredients={recipe.ingredients} onClose={() => undefined} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Timer" }));
-    fireEvent.click(screen.getByRole("button", { name: "5 min" }));
-    expect(screen.getAllByText("05:00").length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("Uren"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Minuten"), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start timer" }));
+    expect(screen.getAllByText("01:30:00").length).toBeGreaterThan(0);
 
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(screen.getAllByText("04:59").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("01:29:59").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Pauze" }));
     expect(screen.getByRole("button", { name: "Hervat" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Timer resetten" }));
-    expect(screen.getAllByText("05:00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("01:30:00").length).toBeGreaterThan(0);
   });
 });
