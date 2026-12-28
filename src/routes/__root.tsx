@@ -12,7 +12,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Toaster } from "sonner";
-import { EllipsisVertical, FolderInput, HardDriveDownload, LogOut, Plus } from "lucide-react";
+import { FolderInput, HardDriveDownload, LogOut, Plus, Settings } from "lucide-react";
 import appCss from "../styles.css?url";
 import { Logo } from "../components/Logo";
 import { getAuthStatus, logout } from "../lib/auth.functions";
@@ -132,7 +132,7 @@ function RootComponent() {
     }
   }, []);
 
-  // Op de telefoon zitten de minder gebruikte acties in een menu, anders is de balk breder dan het scherm.
+  // Houd de minder gebruikte acties achter een settings-menu.
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   const item = "btn-ghost w-full justify-start py-2";
@@ -148,25 +148,25 @@ function RootComponent() {
             <span className="scribble">Dish</span>
           </Link>
           {authed && (
-            <div className="flex items-center gap-2">
+            <div className="relative flex items-center gap-2">
               <Link to="/recepten/nieuw" className="btn-primary min-h-11 min-w-11" aria-label="Nieuw recept">
                 <Plus className="h-5 w-5" />
                 <span className="hidden sm:inline">Nieuw recept</span>
                 <span className="hidden min-[360px]:inline sm:hidden">Nieuw</span>
               </Link>
-              <button type="button" className="btn-ghost h-11 w-11 p-0 sm:hidden" aria-label="Meer" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-                <EllipsisVertical className="h-6 w-6" />
+              <button type="button" className="btn-ghost relative z-50 h-11 w-11 p-0" aria-label="Instellingen" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+                <Settings className="h-6 w-6" />
               </button>
-              {menuOpen && <div className="fixed inset-0 sm:hidden" aria-hidden onClick={closeMenu} />}
-              <div className={`${menuOpen ? "flex" : "hidden"} card absolute right-3 top-full mt-1 w-60 flex-col gap-1 p-2 sm:static sm:mt-0 sm:flex sm:w-auto sm:flex-row sm:items-center sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none`}>
-                <Link to="/importeren" onClick={closeMenu} className={`${item} sm:w-auto sm:px-2`} title="Recepten importeren">
-                  <FolderInput className="h-5 w-5" /> <span className="sm:sr-only">Recepten importeren</span>
+              {menuOpen && <div className="fixed inset-0 z-40" aria-hidden onClick={closeMenu} />}
+              <div className={`${menuOpen ? "flex" : "hidden"} card absolute right-0 top-full z-50 mt-2 w-60 flex-col gap-1 p-2`}>
+                <Link to="/importeren" onClick={closeMenu} className={item} title="Recepten importeren">
+                  <FolderInput className="h-5 w-5" /> <span>Recepten importeren</span>
                 </Link>
-                <a href="/api/backup" download onClick={closeMenu} className={`${item} sm:w-auto sm:px-2`} title="Back-up downloaden (pdf per recept)">
-                  <HardDriveDownload className="h-5 w-5" /> <span className="sm:sr-only">Back-up downloaden</span>
+                <a href="/api/backup" download onClick={closeMenu} className={item} title="Back-up downloaden (pdf per recept)">
+                  <HardDriveDownload className="h-5 w-5" /> <span>Back-up downloaden</span>
                 </a>
-                <button type="button" onClick={doLogout} className={`${item} sm:w-auto sm:px-2`} title="Uitloggen">
-                  <LogOut className="h-5 w-5" /> <span className="sm:sr-only">Uitloggen</span>
+                <button type="button" onClick={doLogout} className={item} title="Uitloggen">
+                  <LogOut className="h-5 w-5" /> <span>Uitloggen</span>
                 </button>
               </div>
             </div>
