@@ -38,31 +38,31 @@
 }
 
 :root {
-  --radius: 0.9rem;
+  --radius: 1.1rem;
   /* papier, balpen-inkt, markeerstift en rode correctiepen */
-  --background: oklch(0.972 0.028 92);
-  --foreground: oklch(0.3 0.1 265);
-  --card: oklch(0.99 0.016 92);
-  --card-foreground: oklch(0.3 0.1 265);
-  --primary: oklch(0.38 0.13 265);
-  --primary-foreground: oklch(0.985 0.016 92);
-  --secondary: oklch(0.92 0.045 235);
-  --secondary-foreground: oklch(0.3 0.1 265);
-  --muted: oklch(0.94 0.03 92);
-  --muted-foreground: oklch(0.48 0.07 265);
-  --accent: oklch(0.9 0.16 98);
-  --accent-foreground: oklch(0.3 0.1 265);
-  --destructive: oklch(0.58 0.2 27);
-  --destructive-foreground: oklch(0.985 0.016 92);
-  --border: oklch(0.8 0.05 250);
-  --input: oklch(0.3 0.1 265);
-  --ring: oklch(0.58 0.2 27);
-  --star: oklch(0.86 0.17 95);
-  --elevation-card: 3px 3px 0 oklch(0.3 0.1 265 / 0.9);
+  --background: oklch(0.975 0.018 95);
+  --foreground: oklch(0.28 0.055 265);
+  --card: oklch(0.995 0.01 95);
+  --card-foreground: oklch(0.28 0.055 265);
+  --primary: oklch(0.42 0.09 155);
+  --primary-foreground: oklch(0.99 0.01 95);
+  --secondary: oklch(0.93 0.035 145);
+  --secondary-foreground: oklch(0.28 0.055 265);
+  --muted: oklch(0.95 0.025 95);
+  --muted-foreground: oklch(0.48 0.04 265);
+  --accent: oklch(0.91 0.14 75);
+  --accent-foreground: oklch(0.28 0.055 265);
+  --destructive: oklch(0.55 0.19 35);
+  --destructive-foreground: oklch(0.99 0.01 95);
+  --border: oklch(0.82 0.04 250);
+  --input: oklch(0.28 0.055 265);
+  --ring: oklch(0.55 0.19 35);
+  --star: oklch(0.78 0.16 80);
+  --elevation-card: 0 12px 30px oklch(0.28 0.055 265 / 0.12);
 
-  --ink: oklch(0.3 0.1 265);
-  --rule: oklch(0.86 0.05 235);
-  --margin-line: oklch(0.65 0.18 25 / 0.55);
+  --ink: oklch(0.28 0.055 265);
+  --rule: oklch(0.88 0.035 235);
+  --margin-line: oklch(0.65 0.14 25 / 0.35);
   --line: 2rem;
   --margin-x: 1.25rem;
 }
@@ -90,13 +90,14 @@
     overflow-wrap: break-word;
   }
 
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.05; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
   h1 { font-size: 2.6rem; }
   h2 { font-size: 2.2rem; }
   h3 { font-size: 1.9rem; }
   @media (min-width: 640px) { h1 { font-size: 4rem; } }
 
   ::selection { background: var(--accent); color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 }
 
 /* Handgetekende hoeken */
@@ -104,7 +105,7 @@
 @utility wobbly-sm { border-radius: 14px 6px 12px 7px / 7px 12px 6px 14px; }
 
 @utility btn {
-  @apply wobbly inline-flex items-center justify-center gap-2 border-2 border-foreground px-4 py-1 font-display text-xl font-bold leading-snug transition disabled:opacity-50 active:translate-x-px active:translate-y-px;
+  @apply wobbly inline-flex items-center justify-center gap-2 border-2 border-foreground px-4 py-1 font-display text-xl font-bold leading-snug transition duration-200 disabled:opacity-50 active:translate-x-px active:translate-y-px;
 }
 @utility btn-primary { @apply btn bg-primary text-primary-foreground hover:bg-primary/90; box-shadow: 2px 2px 0 var(--ink); }
 @utility btn-ghost { @apply btn border-transparent bg-transparent text-foreground hover:border-foreground/40 hover:bg-accent/40; }
@@ -117,7 +118,7 @@
 @utility label { @apply mb-0.5 block font-display text-2xl font-bold text-foreground; }
 @utility chip { @apply wobbly-sm border-2 border-foreground/70 bg-card px-4 py-0.5 font-display text-xl font-bold text-muted-foreground transition hover:bg-accent/40 hover:text-foreground; }
 @utility chip-active { @apply border-foreground bg-accent text-foreground hover:bg-accent hover:text-foreground; box-shadow: 2px 2px 0 var(--ink); }
-@utility card { @apply wobbly-sm border-2 border-foreground bg-card shadow-card; }
+@utility card { @apply wobbly-sm border-2 border-foreground/80 bg-card shadow-card; }
 
 /* Sticker-/briefje-effect voor receptkaarten */
 @utility note {
@@ -125,7 +126,7 @@
   &:nth-child(3n + 1) { rotate: -0.7deg; }
   &:nth-child(3n + 2) { rotate: 0.5deg; }
   &:nth-child(3n) { rotate: -0.25deg; }
-  &:hover { rotate: 0deg; translate: 0 -4px; box-shadow: 5px 7px 0 var(--ink); }
+  &:hover { rotate: 0deg; translate: 0 -5px; box-shadow: 0 18px 35px oklch(0.28 0.055 265 / 0.18); }
 }
 
 /* Plakbandje boven een foto */

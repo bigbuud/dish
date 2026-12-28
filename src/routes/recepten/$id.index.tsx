@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChefHat, Clock, Copy, Heart, Mail, Minus, MessageCircle, Pencil, Plus, Printer, Share2, Trash2, WheatOff } from "lucide-react";
+import { ArrowLeft, ChefHat, Clock, Copy, Heart, Mail, Minus, MessageCircle, Pencil, Plus, Printer, Share2, Trash2, Users, WheatOff } from "lucide-react";
 import { toast } from "sonner";
 import { categoryLabel, scaleIngredient } from "@/lib/recipes";
 import { deleteRecipe, recipeQuery, updateRecipeMeta } from "@/lib/recipes.functions";
@@ -83,22 +83,27 @@ function Detail() {
   const mailUrl = () => `mailto:?subject=${encodeURIComponent(r!.title)}&body=${encodeURIComponent(shareText())}`;
 
   return (
-    <main className="page mx-auto max-w-5xl pb-20 pt-6">
+    <main className="page mx-auto max-w-5xl pb-20 pt-6 sm:pt-8">
       <Link to="/" className="btn-ghost -ml-3 mb-4 print:hidden"><ArrowLeft className="h-4 w-4" /> Alle recepten</Link>
-      <div className="grid gap-8 md:grid-cols-[1.1fr_1fr]">
-        <div className="min-w-0">
-          <span className="wobbly-sm inline-block border-2 border-foreground bg-accent px-3 font-display text-xl font-bold">{categoryLabel(r.category)}</span>
-          {r.glutenFree && <span className="wobbly-sm ml-2 inline-flex items-center gap-1 border-2 border-foreground bg-card px-3 font-display text-xl font-bold"><WheatOff className="h-4 w-4" /> Glutenvrij</span>}
+      <section className={`card grid overflow-hidden ${r.image ? "md:grid-cols-[1.1fr_1fr]" : "md:grid-cols-1"}`}>
+        <div className="min-w-0 p-6 sm:p-8">
+          <div className="flex flex-wrap gap-2">
+            <span className="wobbly-sm inline-block border-2 border-foreground/80 bg-accent px-3 font-display text-xl font-bold">{categoryLabel(r.category)}</span>
+            {r.glutenFree && <span className="wobbly-sm inline-flex items-center gap-1 border-2 border-foreground/80 bg-card px-3 font-display text-xl font-bold"><WheatOff className="h-4 w-4" /> Glutenvrij</span>}
+          </div>
           {r.needsReview && (
-            <div className="card mt-3 flex flex-wrap items-center gap-3 bg-accent/60 px-4 py-3 print:hidden">
+            <div className="wobbly-sm mt-4 flex flex-wrap items-center gap-3 border-2 border-foreground/10 bg-accent/60 px-4 py-3 print:hidden">
               <span className="basis-full sm:flex-1 sm:basis-0">Dit recept is automatisch ingelezen. Lees het even na, vooral de hoeveelheden.</span>
               <button className="btn-primary px-4 py-1" onClick={() => metaMut.mutate({ needsReview: false })}>Gecontroleerd</button>
             </div>
           )}
-          <h1 className="mt-3">{r.title}</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-muted-foreground">
+          <h1 className="mt-4 text-5xl sm:text-6xl">{r.title}</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-4 text-muted-foreground">
+            <span className="flex items-center gap-1.5"><Users className="h-4 w-4" />{r.servings} personen</span>
             {r.prepMinutes ? <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" />{r.prepMinutes} min</span> : null}
             <Stars value={r.rating} onChange={(rating) => metaMut.mutate({ rating })} />
+          </div>
+          <div className="mt-5">
             <button className="btn-outline" onClick={() => metaMut.mutate({ favorite: !r.favorite })}>
               <Heart className={`h-5 w-5 ${r.favorite ? "fill-destructive text-destructive" : ""}`} /> {r.favorite ? "Favoriet" : "Als favoriet"}
             </button>
@@ -111,7 +116,7 @@ function Detail() {
             <button className="btn-danger" onClick={() => confirm("Dit recept verwijderen?") && delMut.mutate()}><Trash2 className="h-4 w-4" /> Verwijderen</button>
           </div>
           {shareOpen && (
-            <div className="wobbly-sm mt-3 flex flex-wrap gap-2 border-2 border-foreground bg-card p-3 print:hidden">
+            <div className="wobbly-sm mt-3 flex flex-wrap gap-2 border-2 border-foreground/10 bg-background p-3 print:hidden">
               {canNativeShare && <button className="btn-primary" onClick={nativeShare}><Share2 className="h-4 w-4" /> Delen via…</button>}
               <a className="btn-outline" href={whatsappUrl()} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
               <a className="btn-outline" href={mailUrl()}><Mail className="h-4 w-4" /> E-mail</a>
@@ -119,35 +124,39 @@ function Detail() {
             </div>
           )}
         </div>
-        {r.image && <div className="tape rotate-1 print:rotate-0 print:max-h-60 print:overflow-hidden"><img src={r.image} alt={r.title} className="card aspect-[4/3] w-full object-cover" /></div>}
-      </div>
+        {r.image && (
+          <div className="relative min-h-72 overflow-hidden border-t-2 border-foreground/10 bg-secondary md:min-h-96 md:border-l-2 md:border-t-0">
+            <img src={r.image} alt={r.title} className="absolute inset-0 h-full w-full object-cover" />
+          </div>
+        )}
+      </section>
 
-      <div className="mt-12 grid gap-10 md:grid-cols-[1fr_1.6fr]">
-        <section className="card ruled h-fit min-w-0 p-5">
+      <div className="mt-8 grid gap-6 md:grid-cols-[1fr_1.6fr]">
+        <section className="card ruled h-fit min-w-0 p-5 sm:p-6">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="leading-none">Ingrediënten</h2>
-            <div className="wobbly-sm flex items-center gap-1 border-2 border-foreground bg-card p-0.5 print:hidden">
+            <div className="wobbly-sm flex items-center gap-1 border-2 border-foreground/10 bg-background p-0.5 print:hidden">
               <button className="btn-ghost h-8 w-8 p-0" aria-label="Minder personen" onClick={() => setServings(Math.max(1, servings - 1))}><Minus className="h-4 w-4" /></button>
               <span className="min-w-16 text-center font-display text-xl font-bold">{servings} pers.</span>
               <button className="btn-ghost h-8 w-8 p-0" aria-label="Meer personen" onClick={() => setServings(servings + 1)}><Plus className="h-4 w-4" /></button>
             </div>
           </div>
-          <ul>
-            {scaled.map((i, n) => <li key={n} className="leading-[var(--line)]">{i}</li>)}
+          <ul className="list-disc pl-5 marker:text-destructive">
+            {scaled.map((i, n) => <li key={n} className="pl-1 leading-[var(--line)]">{i}</li>)}
           </ul>
         </section>
-        <section className="min-w-0">
-          <h2 className="mb-4"><span className="scribble">Bereiding</span></h2>
+        <section className="card min-w-0 p-5 sm:p-6">
+          <h2 className="mb-5"><span className="scribble">Bereiding</span></h2>
           <ol className="space-y-5">
             {r.steps.map((s, n) => (
               <li key={n} className="flex gap-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-secondary font-display text-2xl font-bold leading-none">{n + 1}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-foreground/10 bg-primary font-display text-2xl font-bold leading-none text-primary-foreground">{n + 1}</span>
                 <p className="min-w-0 pt-1 text-xl leading-relaxed">{s}</p>
               </li>
             ))}
           </ol>
           {r.notes && (
-            <div className="wobbly-sm mt-8 -rotate-1 border-2 border-foreground bg-accent/60 p-5">
+            <div className="wobbly-sm mt-8 -rotate-1 border-2 border-foreground/10 bg-accent/60 p-5">
               <h3 className="mb-1">Notities</h3>
               <p className="whitespace-pre-wrap">{r.notes}</p>
             </div>
