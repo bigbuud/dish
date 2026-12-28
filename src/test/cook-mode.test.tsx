@@ -21,14 +21,22 @@ const recipe: Recipe = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
+function mockAudio() {
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  return play;
+}
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("CookMode timer", () => {
   it("starts, counts down, pauses and resets", () => {
     vi.useFakeTimers();
+    mockAudio();
     render(<CookMode recipe={recipe} ingredients={recipe.ingredients} onClose={() => undefined} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Timer" }));
@@ -47,5 +55,23 @@ describe("CookMode timer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Timer resetten" }));
     expect(screen.getAllByText("01:30:00").length).toBeGreaterThan(0);
+  });
+
+  it("shows a visual alert and plays the sound when the timer finishes", () => {
+    vi.useFakeTimers();
+    const play = mockAudio();
+    render(<CookMode recipe={recipe} ingredients={recipe.ingredients} onClose={() => undefined} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Timer" }));
+    fireEvent.change(screen.getByLabelText("Minuten"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start timer" }));
+    play.mockClear();
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Timer afgelopen!");
+    expect(play).toHaveBeenCalled();
   });
 });

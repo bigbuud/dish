@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type TouchEvent } from "react";
-import { ChevronLeft, ChevronRight, RotateCcw, Timer, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
+import { BellRing, ChevronLeft, ChevronRight, RotateCcw, Timer, Volume2, X } from "lucide-react";
 import type { Recipe } from "@/lib/recipes";
 
 const TIMER_RADIUS = 38;
@@ -20,7 +20,45 @@ function CookTimer() {
   const [duration, setDuration] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const [running, setRunning] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const [alertDismissed, setAlertDismissed] = useState(false);
   const end = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const alerted = useRef(false);
+
+  const playAlarm = useCallback(() => {
+    const element = audioRef.current;
+    if (!element) return;
+    element.currentTime = 0;
+    element.muted = false;
+    setAudioBlocked(false);
+    try {
+      const playback = element.play();
+      if (playback) void playback.catch(() => setAudioBlocked(true));
+    } catch {
+      setAudioBlocked(true);
+    }
+  }, []);
+
+  function primeAudio() {
+    const element = audioRef.current;
+    if (!element) return;
+    element.muted = true;
+    try {
+      const playback = element.play();
+      if (playback) {
+        void playback.then(() => {
+          element.pause();
+          element.currentTime = 0;
+          element.muted = false;
+        }).catch(() => {
+          element.muted = false;
+        });
+      }
+    } catch {
+      element.muted = false;
+    }
+  }
 
   useEffect(() => {
     if (!running) return;
@@ -30,12 +68,16 @@ function CookTimer() {
       if (left === 0) {
         end.current = null;
         setRunning(false);
+        if (!alerted.current) {
+          alerted.current = true;
+          playAlarm();
+        }
       }
     };
     update();
     const interval = window.setInterval(update, 250);
     return () => window.clearInterval(interval);
-  }, [running]);
+  }, [running, playAlarm]);
 
   const parsedHours = Math.min(99, Math.max(0, Math.floor(Number(hours) || 0)));
   const parsedMinutes = Math.min(59, Math.max(0, Math.floor(Number(minutes) || 0)));
@@ -49,6 +91,10 @@ function CookTimer() {
 
   function start(seconds: number) {
     if (seconds <= 0) return;
+    alerted.current = false;
+    setAlertDismissed(false);
+    setAudioBlocked(false);
+    primeAudio();
     setDuration(seconds);
     setRemaining(seconds);
     end.current = Date.now() + seconds * 1000;
@@ -71,6 +117,10 @@ function CookTimer() {
     }
     const seconds = remaining || duration;
     if (!seconds) return;
+    alerted.current = false;
+    setAlertDismissed(false);
+    setAudioBlocked(false);
+    primeAudio();
     setRemaining(seconds);
     end.current = Date.now() + seconds * 1000;
     setRunning(true);
@@ -78,12 +128,16 @@ function CookTimer() {
 
   function reset() {
     end.current = null;
+    alerted.current = false;
+    setAlertDismissed(false);
     setRunning(false);
     setRemaining(duration);
   }
 
   function clear() {
     end.current = null;
+    alerted.current = false;
+    setAlertDismissed(false);
     setRunning(false);
     setDuration(0);
     setRemaining(0);
@@ -91,6 +145,7 @@ function CookTimer() {
 
   return (
     <div className="relative">
+      <audio ref={audioRef} src="/timer.mp3" preload="auto" />
       <button type="button" className="btn-ghost relative z-50 h-10 min-w-10 gap-1 px-2" aria-label="Timer" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Timer className="h-5 w-5" />
         {duration > 0 && <span className={`font-sans text-sm tabular-nums ${finished ? "text-destructive" : ""}`}>{formatTime(remaining)}</span>}
@@ -140,6 +195,19 @@ function CookTimer() {
             )}
           </div>
         </>
+      )}
+      {finished && !alertDismissed && (
+        <div role="alert" className="fixed inset-x-4 top-20 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl border-2 border-destructive bg-destructive p-4 text-destructive-foreground shadow-card">
+          <BellRing className="h-7 w-7 shrink-0 motion-safe:animate-pulse" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-2xl font-bold">Timer afgelopen!</p>
+            <p className="text-sm">Je kunt nu verder koken.</p>
+          </div>
+          {audioBlocked && (
+            <button type="button" className="btn-outline shrink-0 px-3 py-1 text-base" onClick={playAlarm}><Volume2 className="h-4 w-4" />Geluid</button>
+          )}
+          <button type="button" className="shrink-0 rounded-full p-2 text-destructive-foreground transition hover:bg-card/20" aria-label="Melding sluiten" onClick={() => setAlertDismissed(true)}><X className="h-5 w-5" /></button>
+        </div>
       )}
     </div>
   );
