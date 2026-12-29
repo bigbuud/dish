@@ -49,24 +49,15 @@ function Index() {
   const count = (id: string) => recipes.filter((r) => r.category === id).length;
 
   return (
-    <main className="page mx-auto max-w-6xl pb-20 pt-8 sm:pt-10">
-      <section className="relative overflow-hidden rounded-[2rem] bg-primary px-6 py-8 text-primary-foreground shadow-card sm:px-10 sm:py-10">
-        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-accent/20" aria-hidden="true" />
-        <div className="absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-secondary/20" aria-hidden="true" />
-        <BookOpen className="absolute -bottom-8 right-6 hidden h-52 w-52 rotate-12 text-primary-foreground/10 sm:block" aria-hidden="true" />
-        <div className="relative max-w-2xl">
-          <p className="font-display text-xl font-bold uppercase tracking-[0.16em] text-accent">Jouw receptenboek</p>
-          <h1 className="mt-3 text-5xl leading-[0.95] sm:text-6xl">Wat <span className="text-accent">koken</span> we?</h1>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed text-primary-foreground/75">Bewaar je favoriete gerechten, ontdek nieuwe recepturen en kook met een overzichtelijk schrift.</p>
-          <div className="mt-6">
-            <span className="flex items-center gap-2 text-primary-foreground/75">
-              <BookOpen className="h-5 w-5" /> {recipes.length} {recipes.length === 1 ? "recept" : "recepten"} in je schrift
-            </span>
-          </div>
-        </div>
+    <main className="page mx-auto max-w-6xl pb-20 pt-4 sm:pt-5">
+      <section className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 overflow-hidden rounded-2xl bg-primary px-5 py-3 text-primary-foreground shadow-card sm:px-6">
+        <h1 className="text-3xl leading-tight sm:text-4xl">Wat <span className="text-accent">koken</span> we?</h1>
+        <span className="flex items-center gap-2 text-primary-foreground/75">
+          <BookOpen className="h-5 w-5" /> {recipes.length} {recipes.length === 1 ? "recept" : "recepten"} in je schrift
+        </span>
       </section>
 
-      <section className="card mt-8 p-3 sm:p-4" aria-label="Recepten zoeken en sorteren">
+      <section className="card mt-4 p-3 sm:p-4" aria-label="Recepten zoeken en sorteren">
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/60" />
@@ -80,7 +71,7 @@ function Index() {
         </div>
       </section>
 
-      <div className="mt-5 flex flex-wrap gap-2" aria-label="Filter op soort">
+      <div className="mt-4 flex flex-wrap gap-2" aria-label="Filter op soort">
         <button className={`chip ${cat === "alle" ? "chip-active" : ""}`} aria-pressed={cat === "alle"} onClick={() => setCat("alle")}>Alle ({recipes.length})</button>
         {CATEGORIES.map((c) => (
           <button key={c.id} className={`chip ${cat === c.id ? "chip-active" : ""}`} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.label} ({count(c.id)})</button>
@@ -98,10 +89,9 @@ function Index() {
         )}
       </div>
 
-      <div className="mt-10 flex items-end justify-between gap-4">
+      <div className="mt-6 flex items-end justify-between gap-4">
         <div>
-          <p className="font-display text-xl font-bold text-destructive">Uit je schrift</p>
-          <h2 className="mt-1">Mijn recepten</h2>
+          <h2>Mijn recepten</h2>
         </div>
         <span className="pb-1 text-muted-foreground">{filtered.length} {filtered.length === 1 ? "recept" : "recepten"}</span>
       </div>
