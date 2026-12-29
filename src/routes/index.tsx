@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ArrowRight, BookOpen, ClipboardCheck, Clock, Heart, Search, Users, WheatOff } from "lucide-react";
 import { CATEGORIES, categoryLabel } from "@/lib/recipes";
+import { searchRecipes } from "@/lib/search";
 import { recipesQuery } from "@/lib/recipes.functions";
 import { Stars } from "@/components/Stars";
 
@@ -28,18 +29,21 @@ function Index() {
   const [reviewOnly, setReviewOnly] = useState(false);
   const [sort, setSort] = useState<Sort>("nieuw");
 
+  const hits = useMemo(() => searchRecipes(recipes, q), [recipes, q]);
+  const byId = useMemo(() => new Map(hits?.map((h) => [h.recipe.id, h])), [hits]);
+
   const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
     return recipes
       .filter((r) => cat === "alle" || r.category === cat)
       .filter((r) => !favOnly || r.favorite)
       .filter((r) => !gfOnly || r.glutenFree)
       .filter((r) => !reviewOnly || r.needsReview)
-      .filter((r) => !term || r.title.toLowerCase().includes(term) || r.ingredients.some((i) => i.toLowerCase().includes(term)) || r.notes.toLowerCase().includes(term))
+      .filter((r) => !hits || byId.has(r.id))
+      // Bij zoeken eerst de beste treffers; de gekozen volgorde beslist bij gelijke stand.
       .sort((a, b) =>
-        sort === "az" ? a.title.localeCompare(b.title, "nl") : sort === "rating" ? b.rating - a.rating : b.createdAt.localeCompare(a.createdAt),
+        (byId.get(b.id)?.score ?? 0) - (byId.get(a.id)?.score ?? 0) || (sort === "az" ? a.title.localeCompare(b.title, "nl") : sort === "rating" ? b.rating - a.rating : b.createdAt.localeCompare(a.createdAt)),
       );
-  }, [recipes, q, cat, favOnly, gfOnly, reviewOnly, sort]);
+  }, [recipes, hits, byId, cat, favOnly, gfOnly, reviewOnly, sort]);
 
   const reviewCount = recipes.filter((r) => r.needsReview).length;
   const count = (id: string) => recipes.filter((r) => r.category === id).length;
@@ -66,7 +70,7 @@ function Index() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/60" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Zoek op naam of ingrediënt…" aria-label="Recepten zoeken" className="field border-foreground/20 bg-background/70 py-3 pl-12 shadow-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Zoek, bv. kip prei…" aria-label="Recepten zoeken" className="field border-foreground/20 bg-background/70 py-3 pl-12 shadow-none" />
           </div>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="field border-foreground/20 bg-background/70 sm:w-56" aria-label="Sorteren">
             <option value="nieuw">Nieuwste eerst</option>
@@ -131,6 +135,9 @@ function Index() {
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-3xl leading-none transition-colors group-hover:text-destructive">{r.title}</h3>
+                {byId.get(r.id)?.ingredients.length ? (
+                  <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">Met: {byId.get(r.id)!.ingredients.slice(0, 4).join(" · ")}</p>
+                ) : null}
                 <div className="mt-4 flex items-center justify-between gap-3 text-muted-foreground">
                   <span className="flex flex-wrap items-center gap-3">
                     <span className="flex items-center gap-1.5"><Users className="h-4 w-4" />{r.servings} pers.</span>
