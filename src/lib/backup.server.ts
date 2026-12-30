@@ -3,6 +3,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { zipSync } from "fflate";
 import patrickHandUrl from "@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff?inline";
 import { categoryLabel, type Recipe } from "./recipes";
+import { readPhoto } from "./photos.server";
 
 // ---- pagina-indeling (A4, "lijntjesschrift") -------------------------------------------------
 const W = 595.28;
@@ -185,6 +186,12 @@ export async function recipeToPdf(r: Recipe, backupDate: string): Promise<Uint8A
       });
   }
 
+  if (r.myNotes) {
+    y -= LH * 0.5;
+    heading("Mijn notities");
+    r.myNotes.split(/\r?\n/).forEach((para) => wrap(para, 14, RIGHT - LEFT).forEach((l) => line(l)));
+  }
+
   // ---- voettekst ----
   pages.forEach((p, i) => {
     const text = `Dish - back-up ${backupDate}  |  ${i + 1}/${pages.length}`;
@@ -232,6 +239,12 @@ export async function buildBackupZip(recipes: Recipe[]): Promise<{ zip: Uint8Arr
       console.error(`Back-up: pdf voor "${r.title}" mislukt`, e);
       failed.push(r.title);
     }
+  }
+
+  // Eigen foto's: zet bij terugplaatsen de map photos naast recipes.json.
+  for (const name of recipes.flatMap((r) => r.photos ?? [])) {
+    const photo = await readPhoto(name);
+    if (photo) files[`${root}/photos/${name}`] = new Uint8Array(photo);
   }
 
   // Exact hetzelfde formaat als data/recipes.json: kan 1-op-1 teruggezet worden.

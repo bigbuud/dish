@@ -72,7 +72,7 @@ export function searchRecipes(recipes: Recipe[], query: string): SearchHit[] | n
     const title = words(recipe.title);
     const ingredients = recipe.ingredients.map((line) => ({ line, words: words(line) }));
     // Links tellen niet mee, anders vindt "kip" of "www" ook het adres van de bron.
-    const other = words(`${categoryLabel(recipe.category)} ${recipe.notes.replace(/https?:\/\/\S+/g, "")}`);
+    const other = words(`${categoryLabel(recipe.category)} ${recipe.myNotes ?? ""} ${recipe.notes.replace(/https?:\/\/\S+/g, "")}`);
     const matched = new Set<string>();
     let score = 0;
     let exact = true;

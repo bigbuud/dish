@@ -33,8 +33,13 @@ export const recipeInputSchema = z.object({
 
 export type RecipeInput = z.infer<typeof recipeInputSchema>;
 
+export const MAX_PHOTOS = 12;
+
 export interface Recipe extends Omit<RecipeInput, "id"> {
   id: string;
+  /** Eigen notities en foto's (bestandsnamen), los van het formulier zodat bewerken ze niet wist. */
+  myNotes?: string;
+  photos?: string[];
   rating: number;
   favorite: boolean;
   createdAt: string;

@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ReceptenNieuwRouteImport } from './routes/recepten/nieuw'
+import { Route as ApiFotoNameRouteImport } from './routes/api/foto.$name'
 import { Route as ReceptenIdIndexRouteImport } from './routes/recepten/$id.index'
 import { Route as ReceptenIdEditRouteImport } from './routes/recepten/$id.edit'
 
@@ -54,6 +55,11 @@ const ReceptenNieuwRoute = ReceptenNieuwRouteImport.update({
   path: '/recepten/nieuw',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFotoNameRoute = ApiFotoNameRouteImport.update({
+  id: '/api/foto/$name',
+  path: '/api/foto/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReceptenIdIndexRoute = ReceptenIdIndexRouteImport.update({
   id: '/recepten/$id/',
   path: '/recepten/$id/',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/api/backup': typeof ApiBackupRoute
   '/recepten/nieuw': typeof ReceptenNieuwRoute
+  '/api/foto/$name': typeof ApiFotoNameRoute
   '/recepten/$id/edit': typeof ReceptenIdEditRoute
   '/recepten/$id/': typeof ReceptenIdIndexRoute
 }
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/api/backup': typeof ApiBackupRoute
   '/recepten/nieuw': typeof ReceptenNieuwRoute
+  '/api/foto/$name': typeof ApiFotoNameRoute
   '/recepten/$id/edit': typeof ReceptenIdEditRoute
   '/recepten/$id': typeof ReceptenIdIndexRoute
 }
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/api/backup': typeof ApiBackupRoute
   '/recepten/nieuw': typeof ReceptenNieuwRoute
+  '/api/foto/$name': typeof ApiFotoNameRoute
   '/recepten/$id/edit': typeof ReceptenIdEditRoute
   '/recepten/$id/': typeof ReceptenIdIndexRoute
 }
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/api/backup'
     | '/recepten/nieuw'
+    | '/api/foto/$name'
     | '/recepten/$id/edit'
     | '/recepten/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/api/backup'
     | '/recepten/nieuw'
+    | '/api/foto/$name'
     | '/recepten/$id/edit'
     | '/recepten/$id'
   id:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/api/backup'
     | '/recepten/nieuw'
+    | '/api/foto/$name'
     | '/recepten/$id/edit'
     | '/recepten/$id/'
   fileRoutesById: FileRoutesById
@@ -143,6 +155,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   ApiBackupRoute: typeof ApiBackupRoute
   ReceptenNieuwRoute: typeof ReceptenNieuwRoute
+  ApiFotoNameRoute: typeof ApiFotoNameRoute
   ReceptenIdEditRoute: typeof ReceptenIdEditRoute
   ReceptenIdIndexRoute: typeof ReceptenIdIndexRoute
 }
@@ -198,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReceptenNieuwRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/foto/$name': {
+      id: '/api/foto/$name'
+      path: '/api/foto/$name'
+      fullPath: '/api/foto/$name'
+      preLoaderRoute: typeof ApiFotoNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recepten/$id/': {
       id: '/recepten/$id/'
       path: '/recepten/$id'
@@ -223,6 +243,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   ApiBackupRoute: ApiBackupRoute,
   ReceptenNieuwRoute: ReceptenNieuwRoute,
+  ApiFotoNameRoute: ApiFotoNameRoute,
   ReceptenIdEditRoute: ReceptenIdEditRoute,
   ReceptenIdIndexRoute: ReceptenIdIndexRoute,
 }
