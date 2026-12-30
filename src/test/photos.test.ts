@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { isPhotoName, readPhoto, removePhotos, writePhoto } from "@/lib/photos.server";
+import { isPhotoName, readPhoto, removePhotos, restorePhoto, writePhoto } from "@/lib/photos.server";
 
 let dir: string;
 beforeAll(async () => {
@@ -21,6 +21,8 @@ describe("eigen foto's", () => {
     expect((await readPhoto(name))?.toString()).toBe("foto");
     await removePhotos([name]);
     expect(await readPhoto(name)).toBeNull();
+    expect(await restorePhoto(name)).toBe(true);
+    expect((await readPhoto(name))?.toString()).toBe("foto");
   });
   it("weigert andere paden", async () => {
     expect(isPhotoName("../recipes.json")).toBe(false);

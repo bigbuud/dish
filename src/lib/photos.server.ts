@@ -19,6 +19,21 @@ export async function readPhoto(name: string): Promise<Buffer | null> {
   return fs.readFile(path.join(dir(), name)).catch(() => null);
 }
 
+const trash = () => path.join(dir(), "trash");
+
+/** Wist niets echt: de bestanden gaan naar photos/trash, zodat een vergissing terug te draaien is. */
 export async function removePhotos(names: string[]): Promise<void> {
-  await Promise.all(names.filter(isPhotoName).map((n) => fs.rm(path.join(dir(), n), { force: true })));
+  const found = names.filter(isPhotoName);
+  if (!found.length) return;
+  await fs.mkdir(trash(), { recursive: true });
+  await Promise.all(found.map((n) => fs.rename(path.join(dir(), n), path.join(trash(), n)).catch(ignoreMissing)));
+}
+
+export async function restorePhoto(name: string): Promise<boolean> {
+  if (!isPhotoName(name)) return false;
+  return fs.rename(path.join(trash(), name), path.join(dir(), name)).then(() => true, () => false);
+}
+
+function ignoreMissing(e: NodeJS.ErrnoException) {
+  if (e.code !== "ENOENT") throw e;
 }
