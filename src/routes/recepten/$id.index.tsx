@@ -8,6 +8,7 @@ import { categoryLabel, formatAmount } from "@/lib/recipes";
 import { countEggs, scaleIngredient, scaleStep } from "@/lib/scale";
 import { deleteRecipe, recipeQuery, updateRecipeMeta } from "@/lib/recipes.functions";
 import { Stars } from "@/components/Stars";
+import { MyExtras } from "@/components/MyExtras";
 import { CookMode } from "@/components/CookMode";
 import { recipeToText } from "@/lib/share";
 
@@ -178,6 +179,7 @@ function Detail() {
           )}
         </section>
       </div>
+      <MyExtras key={r.id} recipe={r} />
       {cooking && <CookMode recipe={{ ...r, steps }} ingredients={scaled} onClose={() => setCooking(false)} />}
     </main>
   );

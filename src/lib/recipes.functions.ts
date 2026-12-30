@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { recipeInputSchema, type Recipe } from "./recipes";
+import { MAX_PHOTOS, recipeInputSchema, type Recipe } from "./recipes";
 import { requireAuth } from "./auth.functions";
 
 const store = () => import("./store.server");
@@ -71,15 +71,72 @@ export const addRecipePhoto = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const saveMyNotes = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator(z.object({ id: z.string(), myNotes: z.string().max(10000) }))
+  .handler(async ({ data }) => {
+    const { mutateRecipes } = await store();
+    await mutateRecipes((all) => {
+      const r = all.find((x) => x.id === data.id);
+      if (!r) throw new Error("Recept niet gevonden");
+      r.myNotes = data.myNotes.trim();
+      r.updatedAt = new Date().toISOString();
+    });
+    return { ok: true };
+  });
+
+export const addOwnPhoto = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator(z.object({ id: z.string(), image: z.string().startsWith("data:image/jpeg;base64,").max(8_000_000) }))
+  .handler(async ({ data }) => {
+    const { mutateRecipes } = await store();
+    const { writePhoto, removePhotos } = await import("./photos.server");
+    const name = await writePhoto(data.image);
+    try {
+      await mutateRecipes((all) => {
+        const r = all.find((x) => x.id === data.id);
+        if (!r) throw new Error("Recept niet gevonden");
+        if ((r.photos?.length ?? 0) >= MAX_PHOTOS) throw new Error("Te veel foto's bij dit recept");
+        r.photos = [...(r.photos ?? []), name];
+        r.updatedAt = new Date().toISOString();
+      });
+    } catch (e) {
+      await removePhotos([name]);
+      throw e;
+    }
+    return { ok: true };
+  });
+
+export const deleteOwnPhoto = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator(z.object({ id: z.string(), name: z.string().max(100) }))
+  .handler(async ({ data }) => {
+    const { mutateRecipes } = await store();
+    const found = await mutateRecipes((all) => {
+      const r = all.find((x) => x.id === data.id);
+      if (!r?.photos?.includes(data.name)) return false;
+      r.photos = r.photos.filter((n) => n !== data.name);
+      r.updatedAt = new Date().toISOString();
+      return true;
+    });
+    if (found) {
+      const { removePhotos } = await import("./photos.server");
+      await removePhotos([data.name]);
+    }
+    return { ok: true };
+  });
+
 export const deleteRecipe = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     const { mutateRecipes } = await store();
-    await mutateRecipes((all) => {
+    const photos = await mutateRecipes((all) => {
       const i = all.findIndex((r) => r.id === data.id);
-      if (i >= 0) all.splice(i, 1);
+      return i >= 0 ? (all.splice(i, 1)[0].photos ?? []) : [];
     });
+    const { removePhotos } = await import("./photos.server");
+    await removePhotos(photos);
     return { ok: true };
   });
 

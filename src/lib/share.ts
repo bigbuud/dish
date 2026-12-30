@@ -8,6 +8,7 @@ export function recipeToText(r: Recipe, ingredients: string[], servings: number)
   const parts = [r.title, meta, "", "Ingrediënten", ...ingredients.map((i) => `- ${i}`)];
   if (r.steps.length) parts.push("", "Bereiding", ...r.steps.map((s, n) => `${n + 1}. ${s}`));
   if (r.notes.trim()) parts.push("", "Notities", r.notes.trim());
+  if (r.myNotes) parts.push("", "Mijn notities", r.myNotes);
   parts.push("", "— Gedeeld vanuit Dish");
   return parts.join("\n");
 }
