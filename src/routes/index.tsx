@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, ClipboardCheck, Clock, Heart, Search, Users, WheatOff } from "lucide-react";
 import { CATEGORIES, categoryLabel } from "@/lib/recipes";
 import { searchRecipes } from "@/lib/search";
@@ -20,14 +20,30 @@ export const Route = createFileRoute("/")({
 
 type Sort = "nieuw" | "az" | "rating";
 
+// Zoekopdracht en filters blijven staan als je een recept opent en terugkeert. Wordt alleen in de browser
+// gevuld (in een effect), dus niet gedeeld tussen verzoeken op de server.
+let remembered = { q: "", cat: "alle", favOnly: false, gfOnly: false, reviewOnly: false, sort: "nieuw" as Sort };
+
 function Index() {
   const { data: recipes } = useSuspenseQuery(recipesQuery());
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState<string>("alle");
-  const [favOnly, setFavOnly] = useState(false);
-  const [gfOnly, setGfOnly] = useState(false);
-  const [reviewOnly, setReviewOnly] = useState(false);
-  const [sort, setSort] = useState<Sort>("nieuw");
+  const [q, setQ] = useState(remembered.q);
+  const [cat, setCat] = useState<string>(remembered.cat);
+  const [favOnly, setFavOnly] = useState(remembered.favOnly);
+  const [gfOnly, setGfOnly] = useState(remembered.gfOnly);
+  const [reviewOnly, setReviewOnly] = useState(remembered.reviewOnly);
+  const [sort, setSort] = useState<Sort>(remembered.sort);
+
+  useEffect(() => {
+    remembered = { q, cat, favOnly, gfOnly, reviewOnly, sort };
+  }, [q, cat, favOnly, gfOnly, reviewOnly, sort]);
+
+  // Op de gsm is de filterrij schuifbaar: zorg dat de gekozen soort bij terugkeren in beeld staat.
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = chips.current;
+    const active = row?.querySelector<HTMLElement>(".chip-active");
+    if (row && active) row.scrollLeft = active.offsetLeft - row.offsetLeft - 16;
+  }, []);
 
   const hits = useMemo(() => searchRecipes(recipes, q), [recipes, q]);
   const byId = useMemo(() => new Map(hits?.map((h) => [h.recipe.id, h])), [hits]);
@@ -37,7 +53,7 @@ function Index() {
       .filter((r) => cat === "alle" || r.category === cat)
       .filter((r) => !favOnly || r.favorite)
       .filter((r) => !gfOnly || r.glutenFree)
-      .filter((r) => !reviewOnly || r.needsReview)
+      .filter((r) => !reviewOnly || !recipes.some((x) => x.needsReview) || r.needsReview)
       .filter((r) => !hits || byId.has(r.id))
       // Bij zoeken eerst de beste treffers; de gekozen volgorde beslist bij gelijke stand.
       .sort((a, b) =>
@@ -72,7 +88,7 @@ function Index() {
         </div>
       </section>
 
-      <div className="mt-4 flex flex-wrap gap-2" aria-label="Filter op soort">
+      <div ref={chips} className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] *:shrink-0 *:whitespace-nowrap sm:flex-wrap sm:overflow-visible" aria-label="Filter op soort">
         <button className={`chip ${cat === "alle" ? "chip-active" : ""}`} aria-pressed={cat === "alle"} onClick={() => setCat("alle")}>Alle ({recipes.length})</button>
         {CATEGORIES.map((c) => (
           <button key={c.id} className={`chip ${cat === c.id ? "chip-active" : ""}`} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.label} ({count(c.id)})</button>
