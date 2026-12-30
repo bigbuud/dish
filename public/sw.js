@@ -1,6 +1,6 @@
 // Dish service worker: network-first, met cache als terugval (offline lezen van eerder bekeken pagina's).
 // Alleen GET-verzoeken naar dezelfde origin worden bewaard; server functions (POST) gaan altijd rechtstreeks door.
-const CACHE = "dish-v1";
+const CACHE = "dish-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -17,8 +17,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Downloads (back-up-zip) nooit in de cache bewaren of uit de cache serveren.
-  if (url.pathname.startsWith("/api/")) return;
+  // Downloads (back-up-zip) nooit in de cache bewaren of uit de cache serveren; receptfoto's wel (offline).
+  if (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/recept-foto/")) return;
   // Gedeelde links (deel-knop van de telefoon) horen niet in de cache.
   if (url.pathname === "/delen") return;
 

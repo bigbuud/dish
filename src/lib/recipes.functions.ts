@@ -1,14 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { MAX_PHOTOS, recipeInputSchema, type Recipe } from "./recipes";
+import { MAX_PHOTOS, recipeInputSchema, withImageLink, type Recipe } from "./recipes";
 import { requireAuth } from "./auth.functions";
 
 const store = () => import("./store.server");
 
 export const listRecipes = createServerFn({ method: "GET" }).middleware([requireAuth]).handler(async () => {
   const { readRecipes } = await store();
-  return readRecipes();
+  return (await readRecipes()).map(withImageLink);
 });
 
 export const getRecipe = createServerFn({ method: "GET" })

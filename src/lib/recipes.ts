@@ -35,6 +35,10 @@ export type RecipeInput = z.infer<typeof recipeInputSchema>;
 
 export const MAX_PHOTOS = 12;
 
+/** Voor de lijst: de foto als link in plaats van als data, anders is het overzicht tientallen MB groot. */
+export const withImageLink = (r: Recipe): Recipe =>
+  r.image ? { ...r, image: `/api/recept-foto/${encodeURIComponent(r.id)}?v=${Date.parse(r.updatedAt) || 0}` } : r;
+
 export interface Recipe extends Omit<RecipeInput, "id"> {
   id: string;
   /** Eigen notities en foto's (bestandsnamen), los van het formulier zodat bewerken ze niet wist. */
