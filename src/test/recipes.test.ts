@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRecipeText } from "@/lib/recipes";
+import { parseRecipeText, withImageLink, type Recipe } from "@/lib/recipes";
 import { scaleIngredient } from "@/lib/scale";
 
 describe("porties omrekenen", () => {
@@ -18,4 +18,10 @@ describe("gescande tekst", () => {
     expect(r.ingredients).toEqual(["500 g tomaten", "1 ui"]);
     expect(r.steps).toEqual(["Snipper de ui.", "Voeg tomaten toe."]);
   });
+});
+
+describe("foto in de lijst", () => {
+  const r = { id: "abc", image: "data:image/jpeg;base64,AAAA", updatedAt: "2026-01-01T00:00:00Z" } as Recipe;
+  it("wordt een link", () => expect(withImageLink(r).image).toBe(`/api/recept-foto/abc?v=${Date.parse(r.updatedAt)}`));
+  it("blijft leeg zonder foto", () => expect(withImageLink({ ...r, image: null }).image).toBeNull());
 });

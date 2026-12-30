@@ -16,6 +16,17 @@ export async function readRecipes(): Promise<Recipe[]> {
   }
 }
 
+let images: { version: number; map: Promise<Map<string, string>> } | undefined;
+
+/** De foto van één recept. Onthouden tot het bestand wijzigt: anders wordt alles voor elke foto opnieuw ingelezen. */
+export async function readImage(id: string): Promise<string | null> {
+  const version = await fs.stat(file()).then((s) => s.mtimeMs, () => 0);
+  if (images?.version !== version) {
+    images = { version, map: readRecipes().then((all) => new Map(all.flatMap((r) => (r.image ? [[r.id, r.image] as const] : [])))) };
+  }
+  return (await images.map).get(id) ?? null;
+}
+
 /** Serialised read-modify-write so concurrent saves never clobber each other. */
 export function mutateRecipes<T>(fn: (all: Recipe[]) => T): Promise<T> {
   const run = queue.then(async () => {

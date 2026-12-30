@@ -61,7 +61,8 @@ function Index() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/60" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Zoek, bv. kip prei…" aria-label="Recepten zoeken" className="field border-foreground/20 bg-background/70 py-3 pl-12 shadow-none" />
+            <input type="search" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" value={q} onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} placeholder="Zoek, bv. kip prei…" aria-label="Recepten zoeken" className="field border-foreground/20 bg-background/70 py-3 pl-12 shadow-none" />
           </div>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="field border-foreground/20 bg-background/70 sm:w-56" aria-label="Sorteren">
             <option value="nieuw">Nieuwste eerst</option>
