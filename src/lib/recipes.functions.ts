@@ -116,7 +116,6 @@ export const deleteOwnPhoto = createServerFn({ method: "POST" })
       const r = all.find((x) => x.id === data.id);
       if (!r?.photos?.includes(data.name)) return false;
       r.photos = r.photos.filter((n) => n !== data.name);
-      r.updatedAt = new Date().toISOString();
       return true;
     });
     if (found) {
@@ -138,7 +137,6 @@ export const restoreOwnPhoto = createServerFn({ method: "POST" })
       const r = all.find((x) => x.id === data.id);
       if (!r) return false;
       if (!r.photos?.includes(data.name)) r.photos = [...(r.photos ?? []), data.name];
-      r.updatedAt = new Date().toISOString();
       return true;
     });
     if (!added) await removePhotos([data.name]);
