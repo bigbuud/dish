@@ -4,6 +4,7 @@ import { zipSync } from "fflate";
 import patrickHandUrl from "@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff?inline";
 import { categoryLabel, type Recipe } from "./recipes";
 import { readPhoto } from "./photos.server";
+import { listNotes, noteLine } from "./notes";
 
 // ---- pagina-indeling (A4, "lijntjesschrift") -------------------------------------------------
 const W = 595.28;
@@ -186,10 +187,11 @@ export async function recipeToPdf(r: Recipe, backupDate: string): Promise<Uint8A
       });
   }
 
-  if (r.myNotes) {
+  const mine = listNotes(r);
+  if (mine.length) {
     y -= LH * 0.5;
     heading("Mijn notities");
-    r.myNotes.split(/\r?\n/).forEach((para) => wrap(para, 14, RIGHT - LEFT).forEach((l) => line(l)));
+    mine.flatMap((n) => noteLine(n).split(/\r?\n/)).forEach((para) => wrap(para, 14, RIGHT - LEFT).forEach((l) => line(l)));
   }
 
   // ---- voettekst ----

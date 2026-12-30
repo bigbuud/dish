@@ -277,7 +277,7 @@ export function RecipeForm({ recipe, allowScan }: { recipe?: Recipe; allowScan?:
         </div>
       </div>
       <div>
-        <label className="label" htmlFor="notes">Notities</label>
+        <label className="label" htmlFor="notes">Notities bij het recept</label>
         <textarea id="notes" rows={3} className="field ruled" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tips, variaties, bron…" />
       </div>
       <div className="flex justify-end gap-3">
