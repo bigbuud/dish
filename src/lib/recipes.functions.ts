@@ -116,13 +116,30 @@ export const deleteOwnPhoto = createServerFn({ method: "POST" })
       const r = all.find((x) => x.id === data.id);
       if (!r?.photos?.includes(data.name)) return false;
       r.photos = r.photos.filter((n) => n !== data.name);
-      r.updatedAt = new Date().toISOString();
       return true;
     });
     if (found) {
       const { removePhotos } = await import("./photos.server");
       await removePhotos([data.name]);
     }
+    return { ok: true };
+  });
+
+/** "Ongedaan maken" na het verwijderen van een eigen foto. */
+export const restoreOwnPhoto = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator(z.object({ id: z.string(), name: z.string().max(100) }))
+  .handler(async ({ data }) => {
+    const { mutateRecipes } = await store();
+    const { restorePhoto, removePhotos } = await import("./photos.server");
+    if (!(await restorePhoto(data.name))) throw new Error("Foto niet gevonden");
+    const added = await mutateRecipes((all) => {
+      const r = all.find((x) => x.id === data.id);
+      if (!r) return false;
+      if (!r.photos?.includes(data.name)) r.photos = [...(r.photos ?? []), data.name];
+      return true;
+    });
+    if (!added) await removePhotos([data.name]);
     return { ok: true };
   });
 
