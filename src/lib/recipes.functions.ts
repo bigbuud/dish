@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { MAX_PHOTOS, recipeInputSchema, withImageLink, type Recipe } from "./recipes";
+import { removeNote, upsertNote } from "./notes";
 import { requireAuth } from "./auth.functions";
 
 const store = () => import("./store.server");
@@ -71,16 +72,33 @@ export const addRecipePhoto = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const saveMyNotes = createServerFn({ method: "POST" })
+// Notities wijzigen `updatedAt` niet: anders herlaadt het bewerkformulier en ben je niet-bewaarde wijzigingen kwijt.
+export const saveMyNote = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator(z.object({ id: z.string(), myNotes: z.string().max(10000) }))
+  .inputValidator(z.object({
+    id: z.string(),
+    // Zonder id is het een nieuwe notitie.
+    note: z.object({ id: z.string().max(50).optional(), text: z.string().trim().min(1).max(10000), date: z.string().max(40).optional() }),
+  }))
   .handler(async ({ data }) => {
     const { mutateRecipes } = await store();
     await mutateRecipes((all) => {
       const r = all.find((x) => x.id === data.id);
       if (!r) throw new Error("Recept niet gevonden");
-      r.myNotes = data.myNotes.trim();
-      r.updatedAt = new Date().toISOString();
+      const { id, text, date } = data.note;
+      upsertNote(r, { id: id ?? crypto.randomUUID(), text, date: date ?? new Date().toISOString() });
+    });
+    return { ok: true };
+  });
+
+export const deleteMyNote = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator(z.object({ id: z.string(), noteId: z.string().max(50) }))
+  .handler(async ({ data }) => {
+    const { mutateRecipes } = await store();
+    await mutateRecipes((all) => {
+      const r = all.find((x) => x.id === data.id);
+      if (r) removeNote(r, data.noteId);
     });
     return { ok: true };
   });

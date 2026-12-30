@@ -173,7 +173,7 @@ function Detail() {
           </ol>
           {r.notes && (
             <div className="wobbly-sm mt-8 -rotate-1 border-2 border-foreground/10 bg-accent/60 p-5">
-              <h3 className="mb-1">Notities</h3>
+              <h3 className="mb-1">Notities bij het recept</h3>
               <p className="whitespace-pre-wrap">{r.notes}</p>
             </div>
           )}
