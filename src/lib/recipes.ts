@@ -41,40 +41,12 @@ export interface Recipe extends Omit<RecipeInput, "id"> {
   updatedAt: string;
 }
 
-const FRACTIONS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3 };
-
-function parseAmount(raw: string): number {
-  const s = raw.trim();
-  let total = 0;
-  for (const part of s.split(/\s+/)) {
-    const m = part.match(/^(\d+)?([½¼¾⅓⅔])$/);
-    if (m) total += (m[1] ? Number(m[1]) : 0) + FRACTIONS[m[2]];
-    else if (part.includes("/")) {
-      const [a, b] = part.split("/").map(Number);
-      total += a / b;
-    } else total += Number(part.replace(",", "."));
-  }
-  return total;
-}
-
 export function formatAmount(n: number): string {
   const rounded = n >= 10 ? Math.round(n) : Math.round(n * 100) / 100;
   return rounded.toLocaleString("nl-BE", { maximumFractionDigits: 2 });
 }
 
 const AMOUNT_RE = /^(\d+\s+\d+\/\d+|\d+\/\d+|\d*[½¼¾⅓⅔]|\d+(?:[.,]\d+)?)(?=\s|[a-zA-Z]|$)/;
-
-/** Multiply the leading quantity of an ingredient line by factor. */
-export function scaleIngredient(line: string, factor: number): string {
-  if (factor === 1) return line;
-  const lead = line.match(/^\s*/)?.[0] ?? "";
-  const rest = line.slice(lead.length);
-  const m = rest.match(AMOUNT_RE);
-  if (!m) return line;
-  const value = parseAmount(m[1]);
-  if (!Number.isFinite(value)) return line;
-  return lead + formatAmount(value * factor) + rest.slice(m[1].length);
-}
 
 const ING_HEADER = /^(ingredi[eë]nten|benodigdheden|nodig)\b/i;
 const STEP_HEADER = /^(bereiding|werkwijze|instructies|bereidingswijze|aanpak)\b/i;
