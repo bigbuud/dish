@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChefHat, Clock, Copy, Heart, Mail, Minus, MessageCircle, Pencil, Plus, Printer, Share2, Trash2, Users, WheatOff } from "lucide-react";
 import { toast } from "sonner";
-import { categoryLabel, scaleIngredient } from "@/lib/recipes";
+import { categoryLabel, formatAmount } from "@/lib/recipes";
+import { countEggs, scaleIngredient, scaleStep } from "@/lib/scale";
 import { deleteRecipe, recipeQuery, updateRecipeMeta } from "@/lib/recipes.functions";
 import { Stars } from "@/components/Stars";
 import { CookMode } from "@/components/CookMode";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/recepten/$id/")({
 function Detail() {
   const { id } = Route.useParams();
   const { data: r } = useSuspenseQuery(recipeQuery(id));
-  const [servings, setServings] = useState(r?.servings ?? 1);
+  const [factor, setFactor] = useState(1);
   const [cooking, setCooking] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
@@ -58,9 +59,13 @@ function Detail() {
   });
 
   if (!r) return null;
-  const factor = servings / r.servings;
+  const servings = Math.round(r.servings * factor * 10) / 10;
+  const setServings = (n: number) => setFactor(n / r.servings);
+  const baseEggs = countEggs(r.ingredients);
+  const eggs = baseEggs ? Math.max(1, Math.round(baseEggs * factor)) : 0;
   const scaled = r.ingredients.map((i) => scaleIngredient(i, factor));
-  const shareText = () => recipeToText(r, scaled, servings);
+  const steps = r.steps.map((s) => scaleStep(s, factor, r.ingredients));
+  const shareText = () => recipeToText({ ...r, steps }, scaled, servings);
 
   async function nativeShare() {
     try {
@@ -136,11 +141,21 @@ function Detail() {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="leading-none">Ingrediënten</h2>
             <div className="wobbly-sm flex items-center gap-1 border-2 border-foreground/10 bg-background p-0.5 print:hidden">
-              <button className="btn-ghost h-8 w-8 p-0" aria-label="Minder personen" onClick={() => setServings(Math.max(1, servings - 1))}><Minus className="h-4 w-4" /></button>
-              <span className="min-w-16 text-center font-display text-xl font-bold">{servings} pers.</span>
-              <button className="btn-ghost h-8 w-8 p-0" aria-label="Meer personen" onClick={() => setServings(servings + 1)}><Plus className="h-4 w-4" /></button>
+              <button className="btn-ghost h-8 w-8 p-0" aria-label="Minder personen" onClick={() => setServings(Math.max(1, Math.ceil(servings) - 1))}><Minus className="h-4 w-4" /></button>
+              <span className="min-w-16 text-center font-display text-xl font-bold">{formatAmount(servings)} pers.</span>
+              <button className="btn-ghost h-8 w-8 p-0" aria-label="Meer personen" onClick={() => setServings(Math.floor(servings) + 1)}><Plus className="h-4 w-4" /></button>
             </div>
           </div>
+          {baseEggs && (
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <span className="text-muted-foreground">Of reken per ei</span>
+              <div className="wobbly-sm flex items-center gap-1 border-2 border-foreground/10 bg-background p-0.5">
+                <button className="btn-ghost h-8 w-8 p-0" aria-label="Een ei minder" onClick={() => setFactor(Math.max(1, eggs - 1) / baseEggs)}><Minus className="h-4 w-4" /></button>
+                <span className="min-w-16 text-center font-display text-xl font-bold">{eggs} {eggs === 1 ? "ei" : "eieren"}</span>
+                <button className="btn-ghost h-8 w-8 p-0" aria-label="Een ei meer" onClick={() => setFactor((eggs + 1) / baseEggs)}><Plus className="h-4 w-4" /></button>
+              </div>
+            </div>
+          )}
           <ul className="list-disc pl-5 marker:text-destructive">
             {scaled.map((i, n) => <li key={n} className="pl-1 leading-[var(--line)]">{i}</li>)}
           </ul>
@@ -148,7 +163,7 @@ function Detail() {
         <section className="card min-w-0 p-5 sm:p-6">
           <h2 className="mb-5"><span className="scribble">Bereiding</span></h2>
           <ol className="space-y-5">
-            {r.steps.map((s, n) => (
+            {steps.map((s, n) => (
               <li key={n} className="flex gap-4">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-foreground/10 bg-primary font-display text-2xl font-bold leading-none text-primary-foreground">{n + 1}</span>
                 <p className="min-w-0 pt-1 text-xl leading-relaxed">{s}</p>
@@ -163,7 +178,7 @@ function Detail() {
           )}
         </section>
       </div>
-      {cooking && <CookMode recipe={r} ingredients={scaled} onClose={() => setCooking(false)} />}
+      {cooking && <CookMode recipe={{ ...r, steps }} ingredients={scaled} onClose={() => setCooking(false)} />}
     </main>
   );
 }

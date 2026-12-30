@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseRecipeText, scaleIngredient } from "@/lib/recipes";
+import { parseRecipeText } from "@/lib/recipes";
+import { scaleIngredient } from "@/lib/scale";
 
 describe("porties omrekenen", () => {
   it("verdubbelt grammen", () => expect(scaleIngredient("200 g bloem", 2)).toBe("400 g bloem"));
   it("rekent breuken om", () => expect(scaleIngredient("1/2 ui", 2)).toBe("1 ui"));
   it("werkt met komma-getallen", () => expect(scaleIngredient("1,5 dl melk", 2)).toBe("3 dl melk"));
-  it("halveert naar decimalen", () => expect(scaleIngredient("3 eieren", 0.5)).toBe("1,5 eieren"));
+  it("halveert naar decimalen", () => expect(scaleIngredient("3 eieren", 0.5)).toBe("2 eieren"));
   it("laat regels zonder hoeveelheid ongemoeid", () => expect(scaleIngredient("zout en peper", 3)).toBe("zout en peper"));
 });
 
